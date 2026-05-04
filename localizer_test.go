@@ -25,7 +25,7 @@ func TestLocalizeTemplate(t *testing.T) {
 	}
 }
 
-func TestRequestLocalizerFunc(t *testing.T) {
+func TestLocalizerFuncWithRequestLanguage(t *testing.T) {
 	l, err := NewLocalizer(locales)
 	if err != nil {
 		t.Fatalf("NewLocalizer() error = %v", err)
@@ -34,26 +34,29 @@ func TestRequestLocalizerFunc(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", nil)
 	r.Header.Set("Accept-Language", "es,en;q=0.8")
 
-	L := l.RequestLocalizerFunc(r)
+	lang := l.PickLanguageFromRequest(r)
+	L := l.LocalizerFunc(lang)
 
 	data := struct{ Name string }{Name: "Ada"}
 
 	got := L("hello", data)
 
 	if got != "Hola Ada" {
-		t.Fatalf("RequestLocalizerFunc() = %q", got)
+		t.Fatalf("LocalizerFunc() = %q", got)
 	}
 }
 
-func TestParseRequestLanguagesWithHeaderOption(t *testing.T) {
+func TestPickLanguageFromRequestWithHeaderOption(t *testing.T) {
+	l, err := NewLocalizer(locales)
+	if err != nil {
+		t.Fatalf("NewLocalizer() error = %v", err)
+	}
+
 	r := httptest.NewRequest("GET", "/", nil)
 	r.Header.Set("X-Lang", "es,en;q=0.8")
 
-	langs := ParseRequestLanguages(r, WithHeaderKey("X-Lang"))
-	if len(langs) == 0 {
-		t.Fatal("ParseRequestLanguages() returned no languages")
-	}
-	if langs[0].Tag != "es" {
-		t.Fatalf("ParseRequestLanguages() first tag = %q", langs[0].Tag)
+	lang := l.PickLanguageFromRequest(r, WithHeaderKey("X-Lang"))
+	if lang != "es" {
+		t.Fatalf("PickLanguageFromRequest() = %q", lang)
 	}
 }

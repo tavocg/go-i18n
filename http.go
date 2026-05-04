@@ -30,7 +30,7 @@ func WithCookieKey(key string) RequestLanguageOption {
 	}
 }
 
-func ParseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []Lang {
+func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []Lang {
 	opts := RequestLanguageOptions{}
 	for _, option := range options {
 		if option != nil {

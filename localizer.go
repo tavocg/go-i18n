@@ -68,13 +68,15 @@ func (l *Localizer) lookup(locale, key string) string {
 	return key
 }
 
-func (l *Localizer) RequestLocalizerFunc(r *http.Request) func(string, ...any) string {
-	reqLangs := ParseRequestLanguages(r)
-	best := l.pickPreferredLanguage(reqLangs)
-
+func (l *Localizer) LocalizerFunc(locale string) func(string, ...any) string {
 	return func(key string, data ...any) string {
-		return l.Localize(best, key, data...)
+		return l.Localize(locale, key, data...)
 	}
+}
+
+func (l *Localizer) PickLanguageFromRequest(r *http.Request, options ...RequestLanguageOption) string {
+	reqLangs := parseRequestLanguages(r, options...)
+	return l.pickPreferredLanguage(reqLangs)
 }
 
 func (l *Localizer) pickPreferredLanguage(langs []Lang) string {
