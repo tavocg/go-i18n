@@ -47,21 +47,6 @@ func TestLocalizerFuncWithRequestLanguage(t *testing.T) {
 	}
 }
 
-func TestPickLanguageFromRequestWithHeaderOption(t *testing.T) {
-	l, err := NewLocalizer(locales)
-	if err != nil {
-		t.Fatalf("NewLocalizer() error = %v", err)
-	}
-
-	r := httptest.NewRequest("GET", "/", nil)
-	r.Header.Set("X-Lang", "es,en;q=0.8")
-
-	lang := l.PickLanguageFromRequest(r, WithHeaderKey("X-Lang"))
-	if lang != "es" {
-		t.Fatalf("PickLanguageFromRequest() = %q", lang)
-	}
-}
-
 func TestPickLanguageFromRequestWithSelector(t *testing.T) {
 	l, err := NewLocalizer(locales)
 	if err != nil {

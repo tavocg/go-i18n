@@ -6,32 +6,13 @@ import (
 	"strings"
 )
 
-const (
-	langHeaderKey = "Accept-Language"
-	langCookieKey = "lang"
-)
-
 type RequestLanguageOptions struct {
-	HeaderKey string
-	CookieKey string
-	Selector  RequestLanguageSelector
+	Selector RequestLanguageSelector
 }
 
 type RequestLanguageSelector func(*http.Request) string
 
 type RequestLanguageOption func(*RequestLanguageOptions)
-
-func WithHeaderKey(key string) RequestLanguageOption {
-	return func(opts *RequestLanguageOptions) {
-		opts.HeaderKey = key
-	}
-}
-
-func WithCookieKey(key string) RequestLanguageOption {
-	return func(opts *RequestLanguageOptions) {
-		opts.CookieKey = key
-	}
-}
 
 func WithLanguageSelector(selector RequestLanguageSelector) RequestLanguageOption {
 	return func(opts *RequestLanguageOptions) {
@@ -49,7 +30,7 @@ func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []
 
 	selector := opts.Selector
 	if selector == nil {
-		selector = defaultRequestLanguageSelector(opts)
+		selector = defaultRequestLanguageSelector()
 	}
 
 	s := selector(r)
@@ -58,20 +39,10 @@ func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []
 	return parseLangs(s)
 }
 
-func defaultRequestLanguageSelector(opts RequestLanguageOptions) RequestLanguageSelector {
-	headerKey := opts.HeaderKey
-	if headerKey == "" {
-		headerKey = langHeaderKey
-	}
-
-	cookieKey := opts.CookieKey
-	if cookieKey == "" {
-		cookieKey = langCookieKey
-	}
-
+func defaultRequestLanguageSelector() RequestLanguageSelector {
 	return func(r *http.Request) string {
-		s := r.Header.Get(headerKey)
-		if c, err := r.Cookie(cookieKey); err == nil {
+		s := r.Header.Get("Accept-Language")
+		if c, err := r.Cookie("lang"); err == nil {
 			s = c.Value
 		}
 
