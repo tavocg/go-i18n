@@ -5,25 +5,28 @@ import (
 	"testing"
 )
 
+var locales = map[string]Locale{
+	"en": {"hello": "Hello {{.Name}}"},
+	"es": {"hello": "Hola {{.Name}}"},
+}
+
+var data = struct{ Name string }{Name: "Ada"}
+
 func TestLocalizeTemplate(t *testing.T) {
-	l, err := NewLocalizer(map[string]Locale{
-		"en": {"hello": "Hello {{.Name}}"},
-	})
+	l, err := NewLocalizer(locales)
 	if err != nil {
 		t.Fatalf("NewLocalizer() error = %v", err)
 	}
 
-	got := l.Localize("en", "hello", struct{ Name string }{Name: "Ada"})
+	got := l.Localize("en", "hello", data)
+
 	if got != "Hello Ada" {
 		t.Fatalf("Localize() = %q", got)
 	}
 }
 
 func TestRequestLocalizerFunc(t *testing.T) {
-	l, err := NewLocalizer(map[string]Locale{
-		"en": {"hello": "Hello {{.Name}}"},
-		"es": {"hello": "Hola {{.Name}}"},
-	})
+	l, err := NewLocalizer(locales)
 	if err != nil {
 		t.Fatalf("NewLocalizer() error = %v", err)
 	}
