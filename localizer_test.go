@@ -56,9 +56,9 @@ func TestPickLanguageFromRequestWithSelector(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", nil)
 	r.Header.Set("X-Lang", "es,en;q=0.8")
 
-	lang := l.PickLanguageFromRequest(r, WithLanguageSelector(func(r *http.Request) string {
+	lang := l.PickLanguageFromRequest(r, func(r *http.Request) string {
 		return r.Header.Get("X-Lang")
-	}))
+	})
 	if lang != "es" {
 		t.Fatalf("PickLanguageFromRequest() = %q", lang)
 	}

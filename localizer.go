@@ -1,4 +1,4 @@
-// Package i18n
+// Package i18n provides a small localizer with HTTP request language selection.
 package i18n
 
 import (
@@ -8,18 +8,22 @@ import (
 	"text/template"
 )
 
+// Locale maps translation keys to localized values.
 type Locale map[string]string
 
+// Localizer resolves translation keys against a set of locales.
 type Localizer struct {
 	locales map[string]Locale
 }
 
+// Lang represents a parsed language tag from an Accept-Language-style value.
 type Lang struct {
 	Tag     string
 	Variant string
 	Weight  string
 }
 
+// NewLocalizer creates a Localizer from the given locales.
 func NewLocalizer(locales map[string]Locale) (*Localizer, error) {
 	if len(locales) < 1 {
 		return nil, ErrEmptyLocales
@@ -28,6 +32,11 @@ func NewLocalizer(locales map[string]Locale) (*Localizer, error) {
 	return &Localizer{locales}, nil
 }
 
+// Localize returns the localized value for key in locale.
+//
+// When data is provided, only the first value is used as the input for a Go
+// text template contained in the localized string. If the locale or key is not
+// found, Localize falls back to the first configured locale and finally to key.
 func (l *Localizer) Localize(locale, key string, data ...any) string {
 	val := l.lookup(locale, key)
 	if len(data) == 0 || data[0] == nil {
@@ -68,14 +77,19 @@ func (l *Localizer) lookup(locale, key string) string {
 	return key
 }
 
+// LocalizerFunc returns a function bound to a specific locale.
 func (l *Localizer) LocalizerFunc(locale string) func(string, ...any) string {
 	return func(key string, data ...any) string {
 		return l.Localize(locale, key, data...)
 	}
 }
 
-func (l *Localizer) PickLanguageFromRequest(r *http.Request, options ...RequestLanguageOption) string {
-	reqLangs := parseRequestLanguages(r, options...)
+// PickLanguageFromRequest returns the best supported locale for r.
+//
+// By default it reads the Accept-Language header and lets a lang cookie
+// override it. A custom selector can replace that selection logic.
+func (l *Localizer) PickLanguageFromRequest(r *http.Request, selector ...RequestLanguageSelector) string {
+	reqLangs := parseRequestLanguages(r, selector...)
 	return l.pickPreferredLanguage(reqLangs)
 }
 

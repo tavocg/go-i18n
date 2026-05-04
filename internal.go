@@ -7,5 +7,6 @@ func (e errStr) Error() string {
 }
 
 const (
+	// ErrEmptyLocales is returned when a Localizer is created without locales.
 	ErrEmptyLocales = errStr("empty locales")
 )

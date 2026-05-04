@@ -6,34 +6,16 @@ import (
 	"strings"
 )
 
-type RequestLanguageOptions struct {
-	Selector RequestLanguageSelector
-}
-
+// RequestLanguageSelector extracts the raw language preference string from a request.
 type RequestLanguageSelector func(*http.Request) string
 
-type RequestLanguageOption func(*RequestLanguageOptions)
-
-func WithLanguageSelector(selector RequestLanguageSelector) RequestLanguageOption {
-	return func(opts *RequestLanguageOptions) {
-		opts.Selector = selector
-	}
-}
-
-func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []Lang {
-	opts := RequestLanguageOptions{}
-	for _, option := range options {
-		if option != nil {
-			option(&opts)
-		}
+func parseRequestLanguages(r *http.Request, selector ...RequestLanguageSelector) []Lang {
+	sel := defaultRequestLanguageSelector()
+	if len(selector) > 0 && selector[0] != nil {
+		sel = selector[0]
 	}
 
-	selector := opts.Selector
-	if selector == nil {
-		selector = defaultRequestLanguageSelector()
-	}
-
-	s := selector(r)
+	s := sel(r)
 	s = strings.ReplaceAll(s, " ", "")
 
 	return parseLangs(s)
