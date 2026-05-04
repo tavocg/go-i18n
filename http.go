@@ -14,7 +14,10 @@ const (
 type RequestLanguageOptions struct {
 	HeaderKey string
 	CookieKey string
+	Selector  RequestLanguageSelector
 }
+
+type RequestLanguageSelector func(*http.Request) string
 
 type RequestLanguageOption func(*RequestLanguageOptions)
 
@@ -30,6 +33,12 @@ func WithCookieKey(key string) RequestLanguageOption {
 	}
 }
 
+func WithLanguageSelector(selector RequestLanguageSelector) RequestLanguageOption {
+	return func(opts *RequestLanguageOptions) {
+		opts.Selector = selector
+	}
+}
+
 func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []Lang {
 	opts := RequestLanguageOptions{}
 	for _, option := range options {
@@ -38,6 +47,18 @@ func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []
 		}
 	}
 
+	selector := opts.Selector
+	if selector == nil {
+		selector = defaultRequestLanguageSelector(opts)
+	}
+
+	s := selector(r)
+	s = strings.ReplaceAll(s, " ", "")
+
+	return parseLangs(s)
+}
+
+func defaultRequestLanguageSelector(opts RequestLanguageOptions) RequestLanguageSelector {
 	headerKey := opts.HeaderKey
 	if headerKey == "" {
 		headerKey = langHeaderKey
@@ -48,14 +69,14 @@ func parseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []
 		cookieKey = langCookieKey
 	}
 
-	s := r.Header.Get(headerKey)
-	if c, err := r.Cookie(cookieKey); err == nil {
-		s = c.Value
+	return func(r *http.Request) string {
+		s := r.Header.Get(headerKey)
+		if c, err := r.Cookie(cookieKey); err == nil {
+			s = c.Value
+		}
+
+		return s
 	}
-
-	s = strings.ReplaceAll(s, " ", "")
-
-	return parseLangs(s)
 }
 
 func sortLangs(langs []Lang) {
