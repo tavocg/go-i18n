@@ -2,8 +2,10 @@
 package i18n
 
 import (
+	"bytes"
 	"net/http"
 	"slices"
+	"text/template"
 )
 
 type Locale map[string]string
@@ -26,7 +28,26 @@ func NewLocalizer(locales map[string]Locale) (*Localizer, error) {
 	return &Localizer{locales}, nil
 }
 
-func (l *Localizer) Localize(locale, key string) string {
+func (l *Localizer) Localize(locale, key string, data ...any) string {
+	val := l.lookup(locale, key)
+	if len(data) == 0 || data[0] == nil {
+		return val
+	}
+
+	tpl, err := template.New(key).Parse(val)
+	if err != nil {
+		return val
+	}
+
+	var out bytes.Buffer
+	if err := tpl.Execute(&out, data[0]); err != nil {
+		return val
+	}
+
+	return out.String()
+}
+
+func (l *Localizer) lookup(locale, key string) string {
 	// Match
 	if loc, ok := l.locales[locale]; ok {
 		if val, ok := loc[key]; ok {
@@ -47,12 +68,12 @@ func (l *Localizer) Localize(locale, key string) string {
 	return key
 }
 
-func (l *Localizer) RequestLocalizerFunc(r *http.Request) func(string) string {
+func (l *Localizer) RequestLocalizerFunc(r *http.Request) func(string, ...any) string {
 	reqLangs := ParseRequestLanguages(r)
 	best := l.pickPreferredLanguage(reqLangs)
 
-	return func(key string) string {
-		return l.Localize(best, key)
+	return func(key string, data ...any) string {
+		return l.Localize(best, key, data...)
 	}
 }
 

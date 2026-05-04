@@ -11,13 +11,45 @@ const (
 	langCookieKey = "lang"
 )
 
-func ParseRequestLanguages(r *http.Request) []Lang {
-	// TODO: Allow parsinng options like:
-	// ParseAcceptLanguageHeader(r *http.Request, ... opts) or something,
-	// in order to set custom cookie language key or Accept-Language header.
+type RequestLanguageOptions struct {
+	HeaderKey string
+	CookieKey string
+}
 
-	s := r.Header.Get(langHeaderKey)
-	if c, err := r.Cookie(langCookieKey); err == nil {
+type RequestLanguageOption func(*RequestLanguageOptions)
+
+func WithHeaderKey(key string) RequestLanguageOption {
+	return func(opts *RequestLanguageOptions) {
+		opts.HeaderKey = key
+	}
+}
+
+func WithCookieKey(key string) RequestLanguageOption {
+	return func(opts *RequestLanguageOptions) {
+		opts.CookieKey = key
+	}
+}
+
+func ParseRequestLanguages(r *http.Request, options ...RequestLanguageOption) []Lang {
+	opts := RequestLanguageOptions{}
+	for _, option := range options {
+		if option != nil {
+			option(&opts)
+		}
+	}
+
+	headerKey := opts.HeaderKey
+	if headerKey == "" {
+		headerKey = langHeaderKey
+	}
+
+	cookieKey := opts.CookieKey
+	if cookieKey == "" {
+		cookieKey = langCookieKey
+	}
+
+	s := r.Header.Get(headerKey)
+	if c, err := r.Cookie(cookieKey); err == nil {
 		s = c.Value
 	}
 
