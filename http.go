@@ -75,7 +75,7 @@ func parseLang(s string) Lang {
 func parseLangs(s string) []Lang {
 	langs := make([]Lang, 0, strings.Count(s, ",")+1)
 
-	for langStr := range strings.SplitSeq(s, ",") {
+	for _, langStr := range strings.Split(s, ",") {
 		if l := parseLang(langStr); l.Tag != "" {
 			langs = append(langs, l)
 		}

@@ -1,3 +1,3 @@
 module github.com/tavocg/go-i18n
 
-go 1.26.5
+go 1.21
