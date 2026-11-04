@@ -2,7 +2,9 @@ package i18n
 
 import (
 	"net/http"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -34,42 +36,34 @@ func defaultRequestLanguageSelector() RequestLanguageSelector {
 
 func sortLangs(langs []Lang) {
 	sort.SliceStable(langs, func(i, j int) bool {
-		a, b := langs[i], langs[j]
-
-		if a.Weight != b.Weight {
-			return a.Weight > b.Weight
-		}
-
-		if a.Tag != b.Tag {
-			return a.Tag < b.Tag
-		}
-
-		return a.Variant < b.Variant
+		return languageWeight(langs[i]) > languageWeight(langs[j])
 	})
 }
 
-func parseLang(s string) Lang {
-	base, qpart, hasQ := strings.Cut(s, ";")
+func languageWeight(lang Lang) float64 {
+	weight, _ := strconv.ParseFloat(lang.Weight, 64)
+	return weight
+}
 
-	if base == "" {
+var qualityPattern = regexp.MustCompile(`^(0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$`)
+var languagePattern = regexp.MustCompile(`^(\*|[a-z]{1,8}(?:-[a-z0-9]{1,8})*)$`)
+
+func parseLang(s string) Lang {
+	base, qpart, hasQ := strings.Cut(strings.ToLower(strings.TrimSpace(s)), ";")
+	base = strings.TrimSpace(base)
+	if !languagePattern.MatchString(base) {
 		return Lang{}
 	}
-
-	tag, variant, _ := strings.Cut(base, "-")
-
-	weight := "1.0"
-
+	weight := "1"
 	if hasQ {
-		if _, val, ok := strings.Cut(qpart, "q="); ok {
-			weight = strings.TrimSpace(val)
+		var ok bool
+		weight, ok = strings.CutPrefix(strings.TrimSpace(qpart), "q=")
+		if !ok || !qualityPattern.MatchString(weight) {
+			return Lang{}
 		}
 	}
-
-	return Lang{
-		Tag:     tag,
-		Variant: variant,
-		Weight:  weight,
-	}
+	tag, variant, _ := strings.Cut(base, "-")
+	return Lang{Tag: tag, Variant: variant, Weight: weight}
 }
 
 func parseLangs(s string) []Lang {

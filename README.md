@@ -90,6 +90,10 @@ By default:
 - `Accept-Language` is used to determine the preferred language
 - A `lang` cookie overrides the header when present
 - Exact matches such as `es-419` are preferred over tag-only matches such as `es`
+- Language matching is case-insensitive; numeric weights are sorted while preserving input order for ties
+- Invalid preferences are ignored; `q=0` excludes matching locales unless a more specific positive preference overrides it
+- With no matching preference, the first non-excluded locale in lexical order is used
+- If all supported locales are excluded, selection returns an empty string; the caller decides how to respond
 
 You can also provide a custom selector:
 
@@ -105,7 +109,8 @@ lang := l.PickLanguageFromRequest(r, func(r *http.Request) string {
 
 - If `locale` and `key` exist, it returns the localized value
 - If template parsing or execution fails, it returns the raw localized value
-- If the requested locale or key is missing, it falls back to another configured locale when possible
+- If the requested locale or key is missing, it searches configured locales in lexical order
+- Locale maps are copied at construction; later caller mutations do not affect the localizer
 - If no translation is found, it returns `key`
 
 ## API Overview
