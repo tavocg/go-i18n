@@ -102,6 +102,17 @@ func (l *Localizer) PickLanguageFromRequest(r *http.Request, selector ...Request
 
 // An empty result means all supported locales were explicitly excluded.
 func (l *Localizer) pickPreferredLanguage(langs []Lang) string {
+	// Evaluate exclusions once per supported locale, not once per preference.
+	// Repeated ranges must not cause quadratic work on untrusted headers.
+	allowed := make([]string, 0, len(l.supported))
+	for _, name := range l.supported {
+		if languageAllowed(name, langs) {
+			allowed = append(allowed, name)
+		}
+	}
+	if len(allowed) == 0 {
+		return ""
+	}
 	for _, lang := range langs {
 		if languageWeight(lang) == 0 {
 			continue
@@ -109,24 +120,19 @@ func (l *Localizer) pickPreferredLanguage(langs []Lang) string {
 		full := languageRange(lang)
 		// Prefer an exact match before a base language or regional variant.
 		for _, candidate := range []string{full, lang.Tag} {
-			for _, name := range l.supported {
-				if strings.EqualFold(candidate, name) && languageAllowed(name, langs) {
+			for _, name := range allowed {
+				if strings.EqualFold(candidate, name) {
 					return name
 				}
 			}
 		}
-		for _, name := range l.supported {
-			if matchesLanguage(full, name) && languageAllowed(name, langs) {
+		for _, name := range allowed {
+			if matchesLanguage(full, name) {
 				return name
 			}
 		}
 	}
-	for _, name := range l.supported {
-		if languageAllowed(name, langs) {
-			return name
-		}
-	}
-	return ""
+	return allowed[0]
 }
 
 func languageRange(lang Lang) string {

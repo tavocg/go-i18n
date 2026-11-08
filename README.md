@@ -95,6 +95,9 @@ By default:
 - With no matching preference, the first non-excluded locale in lexical order is used
 - If all supported locales are excluded, selection returns an empty string; the caller decides how to respond
 
+Exclusions are evaluated once per supported locale, keeping repeated preferences
+from causing quadratic work during language selection.
+
 You can also provide a custom selector:
 
 ```go
@@ -128,4 +131,11 @@ func (l *Localizer) PickLanguageFromRequest(r *http.Request, selector ...Request
 
 ```bash
 env GOCACHE=/tmp/go-build-cache go test ./...
+```
+
+Run the race detector and the benchmark for repeated, excluded preferences:
+
+```bash
+go test -race ./...
+go test -run '^$' -bench '^BenchmarkPickLanguageFromRequestExclusions$' -benchmem
 ```
