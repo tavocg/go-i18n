@@ -3,11 +3,9 @@ package i18n
 
 import (
 	"bytes"
-	"maps"
 	"net/http"
 	"slices"
 	"strings"
-	"text/template"
 )
 
 // Locale maps translation keys to localized values.
@@ -15,7 +13,7 @@ type Locale map[string]string
 
 // Localizer resolves translation keys against a set of locales.
 type Localizer struct {
-	locales   map[string]Locale
+	locales   map[string]map[string]translation
 	supported []string
 }
 
@@ -26,15 +24,19 @@ type Lang struct {
 	Weight  string
 }
 
-// NewLocalizer creates a Localizer from the given locales.
+// NewLocalizer copies the locales and compiles their templates for reuse.
 func NewLocalizer(locales map[string]Locale) (*Localizer, error) {
 	if len(locales) < 1 {
 		return nil, ErrEmptyLocales
 	}
 
-	l := &Localizer{locales: make(map[string]Locale, len(locales))}
+	l := &Localizer{locales: make(map[string]map[string]translation, len(locales))}
 	for name, locale := range locales {
-		l.locales[name] = maps.Clone(locale)
+		entries := make(map[string]translation, len(locale))
+		for key, value := range locale {
+			entries[key] = compileTranslation(key, value)
+		}
+		l.locales[name] = entries
 		l.supported = append(l.supported, name)
 	}
 	slices.Sort(l.supported)
@@ -45,32 +47,26 @@ func NewLocalizer(locales map[string]Locale) (*Localizer, error) {
 //
 // When data is provided, only the first value is used as the input for a Go
 // text template contained in the localized string. If the locale or key is not
-// found, Localize searches locales in lexical order and finally returns key.
+// found, Localize searches locales in lexical order and finally returns key
+// literally. Only configured translation values are parsed as templates.
 func (l *Localizer) Localize(locale, key string, data ...any) string {
-	val := l.lookup(locale, key)
-	if len(data) == 0 || data[0] == nil {
-		return val
-	}
-
-	tpl, err := template.New(key).Parse(val)
-	if err != nil {
-		return val
+	entry := l.lookup(locale, key)
+	if entry.template == nil || len(data) == 0 || data[0] == nil {
+		return entry.value
 	}
 
 	var out bytes.Buffer
-	if err := tpl.Execute(&out, data[0]); err != nil {
-		return val
+	if err := entry.template.Execute(&out, data[0]); err != nil {
+		return entry.value
 	}
 
 	return out.String()
 }
 
-func (l *Localizer) lookup(locale, key string) string {
+func (l *Localizer) lookup(locale, key string) translation {
 	// Match
-	if loc, ok := l.locales[locale]; ok {
-		if val, ok := loc[key]; ok {
-			return val
-		}
+	if entry, ok := l.locales[locale][key]; ok {
+		return entry
 	}
 
 	// Map iteration has no stable order.
@@ -81,7 +77,7 @@ func (l *Localizer) lookup(locale, key string) string {
 	}
 
 	// Use key as fallback
-	return key
+	return translation{value: key}
 }
 
 // LocalizerFunc returns a function bound to a specific locale.

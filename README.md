@@ -5,7 +5,7 @@ Go stdlib-only string localization.
 ## Features
 
 - Translate keys from an in-memory locale map
-- Render localized strings as `text/template` templates
+- Render localized strings using precompiled `text/template` templates
 - Pick the best supported language from `Accept-Language`
 - Let a `lang` cookie override the request header
 - Support custom request language selectors
@@ -116,6 +116,12 @@ lang := l.PickLanguageFromRequest(r, func(r *http.Request) string {
 - Locale maps are copied at construction; later caller mutations do not affect the localizer
 - If no translation is found, it returns `key`
 
+Configured templates are compiled once during `NewLocalizer` and can be
+executed concurrently; each call uses its own output buffer. Plain values skip
+template processing. Parse failures retain the raw value, and execution failures
+return that value as before. Missing keys are always literal, even when they
+contain template actions; only configured translation values are executable.
+
 ## API Overview
 
 ```go
@@ -138,4 +144,5 @@ Run the race detector and the benchmark for repeated, excluded preferences:
 ```bash
 go test -race ./...
 go test -run '^$' -bench '^BenchmarkPickLanguageFromRequestExclusions$' -benchmem
+go test -run '^$' -bench '^BenchmarkLocalizeTemplate$' -benchmem
 ```
